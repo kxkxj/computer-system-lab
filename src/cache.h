@@ -5,8 +5,8 @@
 #define MEM_LATENCY 50
 
 /*块大小,几个字*/
-#define BLOCK_BYTES 32
-#define BLOCK_WORDS (BLOCK_BYTES / 4);
+#define BLOCK_BYTES 64
+#define BLOCK_WORDS (BLOCK_BYTES / 4)
 
 /*一个cache行*/
 typedef struct {
