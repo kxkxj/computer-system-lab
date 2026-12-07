@@ -26,5 +26,14 @@ typedef struct {
     const char *name;
 } cache_t;
 
+/*初始化cache*/
+void cache_init(cache_t *c, const char *name, int sets, int ways);
+/*释放cache*/
+void cache_free(cache_t *c);
+
+/* 命中返回 1，缺失返回 0（缺失时已把该块标为有效，重试必然命中） */
+int cache_access(cache_t *c, uint32_t addr);
+
+void cache_stats(const cache_t *c);
 
 #endif
