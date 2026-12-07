@@ -1,6 +1,7 @@
 #include "pipe.h"
 #include "shell.h"
 #include "mips.h"
+#include "cache.h" 
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -22,10 +23,23 @@ void print_op(Pipe_Op *op)
 /* global pipeline state */
 Pipe_State pipe;
 
+static cache_t icache;
+static cache_t dcache;
+
+static void cache_print_stats(void)
+{
+    cache_stats(&icache);
+    cache_stats(&dcache);
+}
+
 void pipe_init()
 {
     memset(&pipe, 0, sizeof(Pipe_State));
     pipe.PC = 0x00400000;
+
+    cache_init(&icache, "ICache", 64, 4);
+    cache_init(&dcache, "DCache", 256, 8);
+    atexit(cache_print_stats); /*退出时打印miss率*/
 }
 
 void pipe_cycle()
@@ -143,9 +157,15 @@ void pipe_stage_mem()
 
     uint32_t val = 0;
 
-    if (op->is_mem)
+    if (op->is_mem) {
+        /*查dcache*/
+        if (!cache_access(&dcache,op->mem_addr)) {
+            pipe.mem_wait = 50;
+            return;
+        }
+        /*命中直接读*/
         val = mem_read_32(op->mem_addr & ~3);
-
+    }    
     switch (op->opcode) {
         case OP_LW:
         case OP_LH:
@@ -669,6 +689,10 @@ void pipe_stage_fetch()
     if (pipe.decode_op != NULL)
         return;
 
+    if (!cache_access(&icache, pipe.PC)) {
+        pipe.mem_wait = MEM_LATENCY;
+        return ;
+    }
     /* Allocate an op and send it down the pipeline. */
     Pipe_Op *op = malloc(sizeof(Pipe_Op));
     memset(op, 0, sizeof(Pipe_Op));
