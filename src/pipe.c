@@ -37,8 +37,8 @@ void pipe_init()
     memset(&pipe, 0, sizeof(Pipe_State));
     pipe.PC = 0x00400000;
 
-    cache_init(&icache, "ICache", 64, 4);
-    cache_init(&dcache, "DCache", 256, 8);
+    cache_init(&icache, "ICache", 64 * 2, 4);
+    cache_init(&dcache, "DCache", 256 * 2, 8);
     atexit(cache_print_stats); /*退出时打印miss率*/
 }
 
