@@ -52,7 +52,8 @@ int cache_access(cache_t *c, uint32_t addr) {
         cache_line_t* line = &c->line[set * c->ways + i];
         /*命中，更新lru*/
         if (line->valid == 1&& line->tag == tag) {
-            line->lru = c->clock;
+            //line->lru = c->clock;  
+            //FIFO命中不用更新
             return 1;
         }
     }
