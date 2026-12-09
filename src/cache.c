@@ -39,11 +39,12 @@ static int pick_victim(cache_t *c, int set) {
     return victim;
 }
 
-/*核心函数，模拟访问cache的过程*/
+/*核心函数，模拟访问cache的过程，加上哈希映射*/
 int cache_access(cache_t *c, uint32_t addr) {
     int block = addr / BLOCK_BYTES;
-    int set = block % c->sets;
-    uint32_t tag = block / c->sets;
+    uint32_t h = block ^ (block >> 8) ^ (block >> 16) ^ (block >> 24);
+    int set = (int)(h % (uint32_t)c->sets);
+    uint32_t tag  = block;
     int i;
     c->clock++;
     c->accesses++;
