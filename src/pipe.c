@@ -25,20 +25,28 @@ Pipe_State pipe;
 
 static cache_t icache;
 static cache_t dcache;
-
+static cache_t l2icache;
+static cache_t l2dcache;
 static void cache_print_stats(void)
 {
     cache_stats(&icache);
     cache_stats(&dcache);
+
+    cache_stats(&l2icache);
+    cache_stats(&l2dcache);
+
 }
 
 void pipe_init()
 {
     memset(&pipe, 0, sizeof(Pipe_State));
     pipe.PC = 0x00400000;
-
+    //L1
     cache_init(&icache, "ICache", 64, 4);
     cache_init(&dcache, "DCache", 256, 8);
+    //L2
+    cache_init(&l2icache, "L2I", L2_SETS, L2_WAYS);
+    cache_init(&l2dcache, "L2D", L2_SETS, L2_WAYS);
     atexit(cache_print_stats); /*退出时打印miss率*/
 }
 
@@ -159,8 +167,9 @@ void pipe_stage_mem()
 
     if (op->is_mem) {
         /*查dcache*/
-        if (!cache_access(&dcache,op->mem_addr)) {
-            pipe.mem_wait = 50;
+        int wait = cache_access_hier(&dcache, &l2dcache, op->mem_addr);
+        if (wait > 0) {
+            pipe.mem_wait = wait;
             return;
         }
         /*命中直接读*/
@@ -689,10 +698,14 @@ void pipe_stage_fetch()
     if (pipe.decode_op != NULL)
         return;
 
-    if (!cache_access(&icache, pipe.PC)) {
-        pipe.mem_wait = MEM_LATENCY;
-        return ;
-    }
+    if (pipe.mem_wait > 0)
+        return;
+        
+    int wait = cache_access_hier(&icache, &l2icache, pipe.PC);
+        if (wait > 0) {
+            pipe.mem_wait = wait;
+            return;
+        }
     /* Allocate an op and send it down the pipeline. */
     Pipe_Op *op = malloc(sizeof(Pipe_Op));
     memset(op, 0, sizeof(Pipe_Op));

@@ -39,11 +39,26 @@ static int pick_victim(cache_t *c, int set) {
     return victim;
 }
 
+/* 两级 cache 访问：L1 命中不等待；L1 miss 时查 L2。
+ * 注意 cache_access 在 miss 时会把块登记进去，所以：
+ *   - L1 miss、L2 命中：L2 里有了，L1 也登记了；等 L2_LATENCY 拍后重试 L1 命中
+ *   - 两级都 miss：两级都登记了；等 MEM_LATENCY 拍后重试 L1 命中 */
+int cache_access_hier(cache_t *l1, cache_t *l2, uint32_t addr)
+{
+    if (cache_access(l1, addr))
+        return 0;                  /* L1 命中 */
+    if (cache_access(l2, addr))
+        return L2_LATENCY;         /* L1 miss，L2 命中 */
+    return MEM_LATENCY;            /* 两级都 miss，去内存 */
+}
+
+
 /*核心函数，模拟访问cache的过程*/
 int cache_access(cache_t *c, uint32_t addr) {
-    int block = addr / BLOCK_BYTES;
-    int set = block % c->sets;
-    uint32_t tag = block / c->sets;
+    uint32_t block = addr / BLOCK_BYTES;                                   /* 44 */
+    uint32_t h = block ^ (block >> 8) ^ (block >> 16) ^ (block >> 24);     /* 45 */
+    int      set = (int)(h % (uint32_t)c->sets);                           /* 46 */
+    uint32_t tag = block;                                                  /* 47 */
     int i;
     c->clock++;
     c->accesses++;

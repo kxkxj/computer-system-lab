@@ -6,7 +6,14 @@
 
 /*块大小,几个字*/
 #define BLOCK_BYTES 32
-#define BLOCK_WORDS (BLOCK_BYTES / 4);
+#define BLOCK_WORDS (BLOCK_BYTES / 4)
+
+/*L2*/
+#define L2_SETS 1024        /* 256KB / 32B / 8 路 = 1024 组 */
+
+#define L2_WAYS 8
+
+#define L2_LATENCY 10       /* L2 命中的代价（拍） */
 
 /*一个cache行*/
 typedef struct {
@@ -35,5 +42,11 @@ void cache_free(cache_t *c);
 int cache_access(cache_t *c, uint32_t addr);
 
 void cache_stats(const cache_t *c);
+
+/* 两级 cache：返回需要等的周期数
+ *   0           = L1 命中
+ *   L2_LATENCY  = L1 miss，L2 命中
+ *   MEM_LATENCY = 两级都 miss */
+int cache_access_hier(cache_t *l1, cache_t *l2, uint32_t addr);
 
 #endif
